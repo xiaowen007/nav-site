@@ -261,7 +261,18 @@
     try { return new URL(url).hostname.replace(/^www\./, ''); }
     catch { return ''; }
   }
-  function isImgIcon(icon) { return !!icon && /^(https?:\/\/|\/uploads\/)/.test(icon); }
+  function normalizeCatIcon(icon) {
+    if (window.NAV_LOGOS && typeof window.NAV_LOGOS.normalizeCategoryIcon === 'function') {
+      return window.NAV_LOGOS.normalizeCategoryIcon(icon);
+    }
+    return String(icon == null ? '' : icon).trim();
+  }
+  function isImgIcon(icon) {
+    if (window.NAV_LOGOS && typeof window.NAV_LOGOS.isCategoryIconImage === 'function') {
+      return window.NAV_LOGOS.isCategoryIconImage(icon);
+    }
+    return false;
+  }
   function fileToDataURL(file) {
     return new Promise((resolve, reject) => {
       const fr = new FileReader();
@@ -312,10 +323,11 @@
 
   /* ================= 分类管理 ================= */
   function iconInner(icon, fallback) {
-    if (isImgIcon(icon)) {
-      return `<img class="cat-ico" style="width:16px;height:16px;border-radius:4px;object-fit:contain;flex:none" src="${esc(icon)}" onerror="this.replaceWith(document.createTextNode('${esc(fallback)}'))"/>`;
+    const value = normalizeCatIcon(icon);
+    if (isImgIcon(value)) {
+      return `<img class="cat-ico" style="width:16px;height:16px;border-radius:4px;object-fit:contain;flex:none" src="${esc(value)}" onerror="this.replaceWith(document.createTextNode('${esc(fallback)}'))"/>`;
     }
-    return esc(icon || fallback);
+    return esc(value || fallback);
   }
 
   /* ---------- 分类层级工具（支持 1~3 级） ---------- */
@@ -536,12 +548,13 @@
     }
     $('#catModalTitle').textContent = title;
     $('#catNameInput').value = cat ? cat.name : '';
-    $('#catIconInput').value = cat ? (cat.icon || '') : '';
+    const currentIcon = normalizeCatIcon(cat && cat.icon);
+    $('#catIconInput').value = currentIcon;
     $('#catIconStatus').textContent = '';
     $('#catIconGenNext').style.display = 'none';
     const prev = $('#catIconPrev');
-    if (cat && isImgIcon(cat.icon)) {
-      prev.src = cat.icon; prev.style.display = 'inline-block'; $('#catIconUrl').textContent = cat.icon;
+    if (cat && isImgIcon(currentIcon)) {
+      prev.src = currentIcon; prev.style.display = 'inline-block'; $('#catIconUrl').textContent = currentIcon;
     } else { prev.style.display = 'none'; $('#catIconUrl').textContent = ''; }
     $('#catModal').style.display = 'flex';
     $('#catNameInput').focus();
@@ -550,7 +563,7 @@
   function saveCatModal() {
     const name = $('#catNameInput').value.trim();
     if (!name) { alert('请输入分类名称'); return; }
-    const icon = state.catUploadedIcon || $('#catIconInput').value.trim();
+    const icon = normalizeCatIcon(state.catUploadedIcon || $('#catIconInput').value.trim());
     if (state.catModalEditId) {
       const hit = findCat(state.catModalEditId);
       if (!hit) return;
@@ -1347,6 +1360,8 @@
     $('#setWallpaperBlurVal').textContent = s.wallpaperBlur || 0;
     // 预置壁纸格子的「当前选中」高亮（值可能是内置款，也可能是用户手填的地址）
     syncWallpaperPickUI();
+    // 我的上传历史：所有回填路径（登录 / 导入 / 重置）都会刷新这一区
+    renderWallpaperHistory();
 
     // 字体（内置预设 + 自定义字体列表）
     $('#setFontSize').value = s.fontSize || 14;
@@ -1809,17 +1824,203 @@
         state.data.site.wallpaperType = 'image';
         state.data.site.wallpaperValue = url;
         document.querySelectorAll('.seg-btn[data-key="wallpaperType"]').forEach((x) => x.classList.toggle('on', x.dataset.val === 'image'));
+        // 上传即入历史（去重 / 限量），随后连同当前表单值一起落库 —— 用户无需再点「保存设置」
+        pushWallpaperHistory(url, file.name);
+        collectSettings();
         state.dirty = true; updateSaved();
         st.textContent = '✓ 已上传并设为壁纸';
         // 值已被换成上传的图片地址，预置格子的高亮要跟着撤掉（否则会停在上一次点过的款上）
         syncWallpaperPickUI();
+        renderWallpaperHistory();
         prev.src = url; prev.style.display = 'inline-block';
         const sv = $('#settingsSaveStatus');
-        if (sv) { sv.className = 'sf-status'; sv.textContent = '壁纸已选中，点「保存设置」生效'; }
+        if (sv) { sv.className = 'sf-status'; sv.textContent = '保存中…'; }
+        // 立即落库，保证"上传后自动存进历史"在刷新 / 换设备后依然在
+        try {
+          await saveAll();
+          if (sv) { sv.className = 'sf-status ok'; sv.textContent = '✓ 已上传并存入历史，主页生效'; }
+          st.textContent = '✓ 已上传、设为壁纸并存入历史';
+        } catch (e) {
+          if (sv) { sv.className = 'sf-status err'; sv.textContent = '✗ 已上传，但历史保存失败：' + (e && e.message ? e.message : '未知错误'); }
+        }
         pushPreview();
       } catch (err) { st.textContent = '上传失败：' + err.message; }
       e.target.value = '';
     });
+  }
+
+  /* ================= 我的上传：本地壁纸历史 =================
+   * 数据存 site.wallpaperHistory = [{ url, name, time }]，最新在前。
+   * 随 /api/sites 整体落库，本地 server 与 Cloudflare KV/R2 都通用，无需新增接口。
+   * 上传即写入并立即落库（用户不必再点「保存设置」），历史最大 30 条、按 url 去重。 */
+  const WP_HISTORY_MAX = 30;
+
+  function wpHistory() {
+    const s = state.data && state.data.site;
+    if (!s) return [];
+    if (!Array.isArray(s.wallpaperHistory)) s.wallpaperHistory = [];
+    return s.wallpaperHistory;
+  }
+
+  /* 上传成功后调用：把这张图压入历史（去重 / 限量 / 记录名称与时间），返回是否新增 */
+  function pushWallpaperHistory(url, filename) {
+    const list = wpHistory();
+    const clean = String(url || '').trim();
+    if (!clean) return false;
+    const at = list.findIndex((x) => x && x.url === clean);
+    const name = (filename || '').replace(/\.[^.]+$/, '').slice(0, 40) || '本地壁纸';
+    const entry = { url: clean, name, time: Date.now() };
+    if (at >= 0) {
+      // 已存在：挪到最前并刷新时间（重新上传同一张也算一次"最近使用"）
+      list.splice(at, 1);
+    }
+    list.unshift(entry);
+    if (list.length > WP_HISTORY_MAX) list.length = WP_HISTORY_MAX;
+    state.dirty = true;
+    return true;
+  }
+
+  function renderWallpaperHistory() {
+    const grid = $('#wpHistoryGrid');
+    const count = $('#wpHistoryCount');
+    const hint = $('#wpHistoryHint');
+    if (!grid) return;
+    const list = wpHistory();
+    if (count) count.textContent = list.length + ' 张';
+    // 空态：保留一行说明，不显示清空按钮
+    if (!list.length) {
+      grid.innerHTML = '<div class="wp-empty">还没有上传过本地壁纸。点上方「📁 选择本地图片」上传后，会自动出现在这里。</div>';
+      grid.style.gridTemplateColumns = 'none';
+      if (hint) hint.style.display = '';
+      return;
+    }
+    grid.style.gridTemplateColumns = '';
+    const cur = ($('#setWallpaperValue') ? $('#setWallpaperValue').value : '').trim();
+    grid.innerHTML = list.map((it, i) => {
+      const on = it.url === cur;
+      const when = it.time ? new Date(it.time).toLocaleDateString('zh-CN') : '';
+      return '<button class="wp-pick' + (on ? ' on' : '') + '" type="button" data-wp-history="' + i + '" ' +
+        'title="' + esc(it.name + (when ? ' · ' + when : '')) + ' — 点击套用，点图放大预览">' +
+        '<img class="wp-history-img" data-wp-preview="' + i + '" src="' + esc(it.url) + '" alt="放大预览" loading="lazy"/>' +
+        '<span class="wp-zoom" data-wp-preview="' + i + '" title="放大预览">⌕</span>' +
+        '<span class="wp-history-del" data-wp-history-del="' + i + '" title="删除这张">×</span>' +
+        '<span class="wp-pick-name">' + esc(it.name) + '</span></button>';
+    }).join('');
+    if (hint) hint.style.display = '';
+  }
+
+  /* 点格子：把历史项写回输入框 + 切到「图片」类型，随后走壁纸面板既有链路 */
+  function applyWallpaperHistory(index) {
+    const list = wpHistory();
+    const it = list[index];
+    if (!it) return;
+    $('#setWallpaperValue').value = it.url;
+    state.data.site.wallpaperType = 'image';
+    syncWallpaperTypeUI(it.url, 'image');
+    state.dirty = true;
+    syncWallpaperPickUI();
+    renderWallpaperHistory();
+    const prev = $('#wallpaperPreview');
+    if (prev) { prev.src = it.url; prev.style.display = 'inline-block'; }
+    const st = $('#wallpaperUploadStatus');
+    if (st) st.textContent = '✓ 已套用历史壁纸「' + it.name + '」，点「保存设置」生效';
+    pushPreview();
+    updateSaved();
+  }
+
+  /* 删除单张 / 清空历史：仅删记录，不删已上传的文件，也不改当前壁纸值 */
+  function removeWallpaperHistory(indices) {
+    const list = wpHistory();
+    const drop = new Set(indices);
+    state.data.site.wallpaperHistory = list.filter((_, i) => !drop.has(i));
+    state.dirty = true;
+    renderWallpaperHistory();
+    updateSaved();
+  }
+
+  /* ===== 大图预览灯箱 ===== */
+  let lbIndex = -1;
+  function openLightbox(index) {
+    const list = wpHistory();
+    if (!list[index]) return;
+    lbIndex = index;
+    paintLightbox();
+    $('#wpLightbox').hidden = false;
+  }
+  function closeLightbox() {
+    const lb = $('#wpLightbox');
+    if (lb) lb.hidden = true;
+    lbIndex = -1;
+  }
+  function paintLightbox() {
+    const list = wpHistory();
+    if (!list.length || (lbIndex < 0 || lbIndex >= list.length)) { closeLightbox(); return; }
+    const it = list[lbIndex];
+    const img = $('#wpLbImg'); if (img) { img.src = it.url; img.alt = it.name; }
+    const name = $('#wpLbName'); if (name) name.textContent = it.name;
+    const cnt = $('#wpLbCount'); if (cnt) cnt.textContent = (lbIndex + 1) + ' / ' + list.length;
+    // 只有一张时隐藏左右箭头
+    const single = list.length < 2;
+    const prev = $('#wpLbPrev'), next = $('#wpLbNext');
+    if (prev) prev.style.display = single ? 'none' : '';
+    if (next) next.style.display = single ? 'none' : '';
+  }
+  function lbStep(delta) {
+    const list = wpHistory();
+    if (!list.length) return;
+    lbIndex = (lbIndex + delta + list.length) % list.length;   // 循环切换
+    paintLightbox();
+  }
+
+  function bindWallpaperHistory() {
+    const grid = $('#wpHistoryGrid');
+    if (grid) {
+      grid.addEventListener('click', (e) => {
+        const del = e.target.closest('[data-wp-history-del]');
+        if (del) {
+          e.stopPropagation();
+          removeWallpaperHistory([+del.getAttribute('data-wp-history-del')]);
+          return;
+        }
+        const zoom = e.target.closest('[data-wp-preview]');
+        if (zoom) {
+          e.stopPropagation();
+          openLightbox(+zoom.getAttribute('data-wp-preview'));
+          return;
+        }
+        const pick = e.target.closest('[data-wp-history]');
+        if (pick) applyWallpaperHistory(+pick.getAttribute('data-wp-history'));
+      });
+    }
+    const clear = $('#wpHistoryClear');
+    if (clear) clear.addEventListener('click', () => {
+      if (!wpHistory().length) return;
+      if (!confirm('确定清空所有上传历史吗？\n\n只会删除这里的记录列表，不会删除已上传的图片文件，也不会改变当前正在使用的壁纸。')) return;
+      state.data.site.wallpaperHistory = [];
+      state.dirty = true;
+      renderWallpaperHistory();
+      updateSaved();
+    });
+
+    // 灯箱事件：关闭 / 左右切换 / 套用 / 点遮罩关闭 / 键盘 Esc ← →
+    const lb = $('#wpLightbox');
+    if (lb) {
+      lb.addEventListener('click', (e) => { if (e.target === lb) closeLightbox(); });
+      const c = $('#wpLbClose'); if (c) c.addEventListener('click', closeLightbox);
+      const p = $('#wpLbPrev'); if (p) p.addEventListener('click', () => lbStep(-1));
+      const n = $('#wpLbNext'); if (n) n.addEventListener('click', () => lbStep(1));
+      const a = $('#wpLbApply'); if (a) a.addEventListener('click', () => {
+        const idx = lbIndex;
+        closeLightbox();
+        applyWallpaperHistory(idx);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (lb.hidden) return;
+        if (e.key === 'Escape') { closeLightbox(); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); lbStep(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); lbStep(1); }
+      });
+    }
   }
 
   /* ================= 预置壁纸（导航主题 20 张 + 磨砂类为主，随项目自带） ================= */
@@ -2774,6 +2975,7 @@
     bindAuth();
     bindTheme();
     bindSettings();
+    bindWallpaperHistory();  // 我的上传历史：点击套用 / 单张删除 / 清空
     bindCollapse();
     bindStudio();       // 右侧设置侧栏 + 首页预览（元素缺失时内部自动跳过）
     bindAdminNav();     // 左侧导航：区块切换 + 收缩（元素缺失时内部自动跳过）

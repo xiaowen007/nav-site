@@ -710,6 +710,42 @@ body.wallpaper::after {
 /* 顶栏 / 侧栏 / 顶部导航本身就是毛玻璃层（见 --glass-1）：半透明 + backdrop-filter，
    壁纸或正文都能从背后透出并被模糊，所以这里不再需要单独的「壁纸模式」覆盖。 */
 
+/* ===== 深空极光：星点 + 漂移光晕（仅深色主题） =====
+   层叠顺序（由底到顶）：html 背景 --page-bg（极光渐变）
+     → html::before（星点，z-index:-2）→ html::after（漂移光晕，z-index:-2，DOM 靠后在上）
+     → body.wallpaper::before/::after（用户壁纸，z-index:-1）→ 页面内容。
+   两层都挂在 html 上而非 body：body 需保持透明让负 z-index 的壁纸层透出（见上方说明）。
+   pointer-events:none 保证不挡点击；壁纸开启时星点/光晕仍在其下，自动被盖住。 */
+[data-theme="dark"] html::before,
+[data-theme="dark"] html::after {
+  content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+}
+/* 星点：两套不同密度的径向点阵叠加，制造自然散布感 */
+[data-theme="dark"] html::before {
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.55) .8px, transparent 1px),
+    radial-gradient(circle, rgba(255,255,255,.3) .7px, transparent 1px);
+  background-size: 32px 32px, 53px 53px;
+  background-position: 0 0, 14px 21px;
+  opacity: .45;
+}
+/* 漂移光晕：两团极光色缓慢游走，给静态渐变加一层呼吸感 */
+[data-theme="dark"] html::after {
+  inset: -25%;
+  background:
+    radial-gradient(ellipse 42% 34% at 34% 42%, rgba(34,211,238,.16), transparent 60%),
+    radial-gradient(ellipse 44% 38% at 70% 58%, rgba(139,92,246,.18), transparent 60%);
+  animation: aurora-drift 28s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(4%, 3%) scale(1.16); }
+}
+/* 尊重系统「减少动态效果」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="dark"] html::after { animation: none; }
+}
+
 .empty {
   color: var(--muted);
   text-align: center;
@@ -946,12 +982,14 @@ body.wallpaper::after {
   --shadow: 0 2px 12px rgba(0,0,0,.4);
   --panel-translucent: rgba(26, 33, 43, .78);
 
-  /* 深色毛玻璃：底色压暗，玻璃仍然透出背后的渐变光斑 */
+  /* 深空极光（深色主题背景）：青 / 紫 / 品红三道极光晕染在深蓝夜空上。
+     星点纹理与漂移光晕另由 html::before / ::after 承担（见「壁纸」段说明）。
+     只用 radial-gradient 与 linear-gradient，不依赖图片，离线/CDN 均可用。 */
   --page-bg:
-    radial-gradient(1100px 620px at 8% -8%, #17273f 0%, rgba(23, 39, 63, 0) 62%),
-    radial-gradient(900px 520px at 102% 2%, #2b1c36 0%, rgba(43, 28, 54, 0) 58%),
-    radial-gradient(1000px 700px at 48% 112%, #0f2e2c 0%, rgba(15, 46, 44, 0) 62%),
-    linear-gradient(180deg, #10161d 0%, #0c1015 100%);
+    radial-gradient(ellipse 62% 52% at 18% 0%, rgba(56, 189, 248, .24), transparent 62%),
+    radial-gradient(ellipse 58% 50% at 92% 8%, rgba(168, 85, 247, .24), transparent 62%),
+    radial-gradient(ellipse 72% 62% at 72% 100%, rgba(236, 72, 153, .18), transparent 62%),
+    linear-gradient(180deg, #0e1428 0%, #070a14 100%);
   --glass-1: rgba(26, 33, 43, .62);
   --glass-2: rgba(30, 38, 50, .58);
   --glass-3: rgba(26, 33, 43, .86);

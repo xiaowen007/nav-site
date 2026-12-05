@@ -718,23 +718,29 @@
     });
   }
 
+  function normalizeCatIcon(icon) {
+    if (window.NAV_LOGOS && typeof window.NAV_LOGOS.normalizeCategoryIcon === 'function') {
+      return window.NAV_LOGOS.normalizeCategoryIcon(icon);
+    }
+    return String(icon == null ? '' : icon).trim();
+  }
   function isImgIcon(icon) {
-    if (!icon) return false;
-    const v = String(icon).trim();
-    if (/^(https?:\/\/|\/uploads\/|\/api\/uploads\/|data:image\/|\.?\/?uploads\/)/i.test(v)) return true;
-    // 兜底：形如 cat-abc.png 的文件名（无空白、无查询串），避免 emoji/文字被误判
-    return /^[^\s?]+\.(png|jpe?g|gif|webp|svg|ico|bmp|avif)$/i.test(v);
+    if (window.NAV_LOGOS && typeof window.NAV_LOGOS.isCategoryIconImage === 'function') {
+      return window.NAV_LOGOS.isCategoryIconImage(icon);
+    }
+    return false;
   }
   // 分类/区块图标统一渲染：图片地址输出 <img>，emoji 或文字按文本输出
   function catIconHtml(icon, px) {
     const size = px || 16;
-    if (isImgIcon(icon)) {
-      return '<img class="cat-icon-img" src="' + escapeHtml(icon) + '" alt="" ' +
+    const value = normalizeCatIcon(icon);
+    if (isImgIcon(value)) {
+      return '<img class="cat-icon-img" src="' + escapeHtml(value) + '" alt="" ' +
         'style="width:' + size + 'px;height:' + size + 'px;object-fit:contain;border-radius:4px;vertical-align:middle" ' +
         // 图片取不到（如线上未绑定 R2、文件已被清理）时回退为默认图标，避免留白
         "onerror=\"this.outerHTML='&#128279;'\" />";
     }
-    return escapeHtml(icon || '🔗');
+    return escapeHtml(value || '🔗');
   }
 
   /* ===== 搜索引擎快速入口 ===== */

@@ -193,6 +193,37 @@
     return textMarkup(v);
   }
 
+  /* 分类图标可能是后台生成/上传的图片，也可能来自旧数据或手工导入。
+   * 统一把「裸文件名 / Windows 路径 / uploads/ 相对路径」补成站内 /uploads/ 地址，
+   * 避免 <img src="cat-xxx.png"> 请求到站点根目录而 404。
+   * 其它 http(s)、data:image、根路径与显式相对路径保持原样。 */
+  const CAT_IMAGE_EXT = /\.(?:png|jpe?g|gif|webp|svg|ico|bmp|avif)(?:[?#].*)?$/i;
+  function normalizeCategoryIcon(value) {
+    const v = (value == null ? '' : String(value)).trim();
+    if (!v) return '';
+    if (/^(?:https?:)?\/\//i.test(v) || /^data:image\//i.test(v)) return v;
+    // 其它伪协议保持文本，绝不能因为后缀像图片就改写成 /uploads/。
+    if (/^[a-z][a-z0-9+.-]*:/i.test(v) && !/^[a-z]:[\\/]/i.test(v)) return v;
+    if (/^\//.test(v) || /^\.\.?\//.test(v)) return v;
+    if (/^uploads[\\/]/i.test(v)) return '/uploads/' + v.slice(8).replace(/\\/g, '/');
+
+    // 非 Windows 的其它带目录相对路径按原样保留（如 icons/foo.png）。
+    if (/^[^\\/\s]+[\\/][^\\/\s]+/.test(v) && !/^[a-z]:[\\/]/i.test(v)) return v;
+
+    const base = v.split(/[\\/]/).pop();
+    if (CAT_IMAGE_EXT.test(base) && !/\s/.test(base)) return '/uploads/' + base;
+    return v;
+  }
+  function isCategoryIconImage(value) {
+    const v = normalizeCategoryIcon(value);
+    if (!v) return false;
+    if (/^(?:https?:)?\/\//i.test(v) || /^data:image\//i.test(v)) return true;
+    if (/^[a-z][a-z0-9+.-]*:/i.test(v) && !/^[a-z]:[\\/]/i.test(v)) return false;
+    if (/^\//.test(v) || /^\.\.?\//.test(v)) return CAT_IMAGE_EXT.test(v);
+    if (/^[^\\/\s]+[\\/].*/i.test(v)) return CAT_IMAGE_EXT.test(v);
+    return CAT_IMAGE_EXT.test(v);
+  }
+
   window.NAV_LOGOS = {
     DEFAULT: DEFAULT_LOGO,
     PREFIX: PREFIX,
@@ -200,6 +231,8 @@
     get: (id) => MAP[id] || null,
     isBuiltin: (v) => !!MAP[String(v || '').trim()],
     isImage: isImage,
+    normalizeCategoryIcon: normalizeCategoryIcon,
+    isCategoryIconImage: isCategoryIconImage,
     markup: markup
   };
 })();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>后台管理 · 共享导航</title>
-  <link rel="stylesheet" href="css/style.css?v=202612042300" />
+  <link rel="stylesheet" href="css/style.css?v=202612051731" />
   <style>
     /* 宽度上限：原 1560px 在 1920 屏上左右各空 180px，预览区被白白压窄。
        提到 1720px，配合右侧面板的 vw 自适应，宽屏才能真正用满。
@@ -335,6 +335,65 @@
       font-size: 10px; line-height: 1.4; color: #fff; background: rgba(0,0,0,.48);
       padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
+    /* 我的上传（本地壁纸历史）：复用预置壁纸格子，另加右上角删除角标 */
+    .wp-history-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .wp-history-head .wp-pick-head { flex: 1; }
+    .wp-history-del {
+      position: absolute; top: 4px; right: 4px; z-index: 1;
+      width: 20px; height: 20px; line-height: 18px; text-align: center;
+      font-size: 13px; color: #fff; background: rgba(0,0,0,.5); border: 0;
+      border-radius: 50%; cursor: pointer; padding: 0; opacity: 0; transition: opacity .12s;
+    }
+    .wp-pick:hover .wp-history-del { opacity: 1; }
+    .wp-history-del:hover { background: rgba(217,48,37,.9); }
+    .wp-clear-btn {
+      font-size: 12px; padding: 4px 10px; border-radius: 999px; cursor: pointer;
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+    }
+    .wp-clear-btn:hover { border-color: #d93025; color: #d93025; }
+    /* 格子里的图片可点开放大预览；右上角放大角标与删除角标并排 */
+    .wp-pick .wp-history-img { cursor: zoom-in; }
+    .wp-zoom {
+      position: absolute; top: 4px; right: 28px; z-index: 1;
+      width: 20px; height: 20px; line-height: 18px; text-align: center;
+      font-size: 12px; color: #fff; background: rgba(0,0,0,.5); border: 0;
+      border-radius: 50%; cursor: zoom-in; padding: 0; opacity: 0; transition: opacity .12s;
+    }
+    .wp-pick:hover .wp-zoom { opacity: 1; }
+    .wp-zoom:hover { background: rgba(47,111,237,.95); }
+    .wp-pick:hover .wp-history-del { right: 4px; }
+
+    /* 本地壁纸大图预览灯箱（独立于 .modal，避免被 380px 宽度限制） */
+    .wp-lightbox {
+      position: fixed; inset: 0; z-index: 1400; display: flex;
+      align-items: center; justify-content: center; gap: 16px;
+      padding: 28px; background: rgba(0,0,0,.82);
+    }
+    .wp-lightbox[hidden] { display: none; }
+    .wp-lightbox img {
+      max-width: min(92vw, 1200px); max-height: 78vh; object-fit: contain;
+      border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #0c1015;
+    }
+    .wp-lb-close, .wp-lb-nav {
+      position: absolute; border: 0; cursor: pointer; color: #fff;
+      background: rgba(255,255,255,.14); border-radius: 50%;
+      width: 40px; height: 40px; font-size: 22px; line-height: 1;
+      display: flex; align-items: center; justify-content: center; transition: background .12s;
+    }
+    .wp-lb-close:hover, .wp-lb-nav:hover { background: rgba(255,255,255,.3); }
+    .wp-lb-close { top: 18px; right: 20px; }
+    .wp-lb-nav.prev { left: 20px; top: 50%; transform: translateY(-50%); }
+    .wp-lb-nav.next { right: 20px; top: 50%; transform: translateY(-50%); }
+    .wp-lb-bar {
+      position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 18px;
+      display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap;
+      background: linear-gradient(180deg, transparent, rgba(0,0,0,.6));
+    }
+    .wp-lb-bar .wp-lb-name { color: #fff; font-size: 13px; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wp-lb-bar .wp-lb-count { color: rgba(255,255,255,.65); font-size: 12px; }
+    .wp-lb-apply { padding: 7px 16px; border: 0; border-radius: 8px; cursor: pointer; font-size: 13px; background: #3b82f6; color: #fff; }
+    .wp-lb-apply:hover { background: #2f6fed; }
+    @media (max-width: 680px) { .wp-lightbox { padding: 14px; } .wp-lb-nav.prev { left: 8px; } .wp-lb-nav.next { right: 8px; } }
 
     /* 普通用户登录后台时的提示条 */
     .role-notice {
@@ -1256,7 +1315,20 @@
                   <span id="setWallpaperBlurVal" class="hint" style="min-width:32px">0</span>
                 </div>
               </div>
-              <p class="settings-hint">点「📁 选择本地图片」可直接上传作壁纸，上传后自动切到「图片」类型并填好地址；也可手动粘贴图片 URL / 渐变 CSS / 颜色值。上传的图片存于 <code>uploads/</code>（Cloudflare 下为 R2）。</p>
+              <p class="settings-hint">点「📁 选择本地图片」可直接上传作壁纸，上传后自动切到「图片」类型并填好地址；也可手动粘贴图片 URL / 渐变 CSS / 颜色值。上传的图片存于 <code>uploads/</code>（Cloudflare 下为 R2）。<b>每次上传都会自动存入下方「我的上传」历史，随时可再次点选切换。</b></p>
+            </div>
+
+            <!-- 我的上传：本地壁纸历史，上传即自动落库。格子由 js/admin.js 渲染 -->
+            <div class="settings-section gs-wide">
+              <div class="wp-history-head">
+                <div class="wp-pick-head">
+                  <h4 style="margin:0">我的上传</h4>
+                  <span class="hint" id="wpHistoryCount">0 张</span>
+                </div>
+                <button class="wp-clear-btn" id="wpHistoryClear" type="button" title="清空所有上传历史（不删除已设为壁纸的那张文件）">清空历史</button>
+              </div>
+              <div class="wp-pick-grid" id="wpHistoryGrid" style="margin-top:8px"><!-- 格子由 JS 注入 --></div>
+              <p class="settings-hint" id="wpHistoryHint">本地上传的壁纸会自动保存在这里，点一下即可重新套用；鼠标移到格子上点右上角 ✕ 可删除单张。历史最多保留 30 张。</p>
             </div>
 
             <!-- 预置壁纸：格子由 js/wallpapers.js 生成。
@@ -1420,6 +1492,19 @@
     </div>
   </div>
 
+  <!-- 我的上传：本地壁纸大图预览灯箱 -->
+  <div class="wp-lightbox" id="wpLightbox" hidden role="dialog" aria-modal="true" aria-label="壁纸预览">
+    <img id="wpLbImg" src="" alt="壁纸预览" />
+    <button class="wp-lb-close" id="wpLbClose" type="button" title="关闭 (Esc)">×</button>
+    <button class="wp-lb-nav prev" id="wpLbPrev" type="button" title="上一张 (←)" aria-label="上一张">‹</button>
+    <button class="wp-lb-nav next" id="wpLbNext" type="button" title="下一张 (→)" aria-label="下一张">›</button>
+    <div class="wp-lb-bar">
+      <span class="wp-lb-name" id="wpLbName"></span>
+      <span class="wp-lb-count" id="wpLbCount"></span>
+      <button class="wp-lb-apply" id="wpLbApply" type="button">套用此壁纸</button>
+    </div>
+  </div>
+
   <script>
     (function () {
       try {
@@ -1429,9 +1514,9 @@
       } catch (e) {}
     })();
   </script>
-  <script src="js/logos.js?v=202612042300"></script>
-  <script src="js/totop.js?v=202612042300"></script>
-  <script src="js/wallpapers.js?v=202612042300"></script>
-  <script src="js/admin.js?v=202612042300"></script>
+  <script src="js/logos.js?v=202612051731"></script>
+  <script src="js/totop.js?v=202612051731"></script>
+  <script src="js/wallpapers.js?v=202612051731"></script>
+  <script src="js/admin.js?v=202612051731"></script>
 </body>
 </html>
