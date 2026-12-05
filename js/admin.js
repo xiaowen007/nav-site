@@ -1358,8 +1358,12 @@
     $('#setWallpaperOpacityVal').textContent = s.wallpaperOpacity != null ? (+s.wallpaperOpacity).toFixed(2) : '0.08';
     $('#setWallpaperBlur').value = s.wallpaperBlur || 0;
     $('#setWallpaperBlurVal').textContent = s.wallpaperBlur || 0;
+    // 自动更换设置回填
+    populateAutoWallpaper(s.autoWallpaper || {});
     // 预置壁纸格子的「当前选中」高亮（值可能是内置款，也可能是用户手填的地址）
     syncWallpaperPickUI();
+    // 一键快速设置的方案卡 / 图库格子高亮，与预置壁纸同步
+    syncSchemePickUI();
     // 我的上传历史：所有回填路径（登录 / 导入 / 重置）都会刷新这一区
     renderWallpaperHistory();
 
@@ -1660,6 +1664,17 @@
     s.wallpaperType = resolveWallpaperType(wpVal, wpBtn && wpBtn.dataset.val);
     s.wallpaperOpacity = +$('#setWallpaperOpacity').value;
     s.wallpaperBlur = +$('#setWallpaperBlur').value;
+    // 自动更换背景：按时间周期从参与方案的图库里自动换图
+    const aw = s.autoWallpaper = s.autoWallpaper || {};
+    aw.enabled = !!($('#setAutoWpEnabled') && $('#setAutoWpEnabled').checked);
+    aw.frequency = ($('#setAutoWpFreq') && $('#setAutoWpFreq').value) || 'daily';
+    aw.time = ($('#setAutoWpTime') && $('#setAutoWpTime').value) || '08:00';
+    aw.weekday = $('#setAutoWpWeekday') ? +$('#setAutoWpWeekday').value : 1;
+    aw.day = $('#setAutoWpDay') ? +$('#setAutoWpDay').value : 1;
+    aw.mode = ($('#setAutoWpMode') && $('#setAutoWpMode').value) || 'sequential';
+    aw.followTheme = $('#setAutoWpTheme') ? !!$('#setAutoWpTheme').checked : true;
+    aw.schemes = [];
+    document.querySelectorAll('#autoWpSchemes input[data-scheme]:checked').forEach((x) => aw.schemes.push(x.dataset.scheme));
     // 字体
     s.fontSize = +$('#setFontSize').value || 14;
     // 顶栏站名 / 描述各自的字号（前台 applyTypography 写到 --title-size / --subtitle-size）
@@ -2023,6 +2038,272 @@
     }
   }
 
+  /* ================= 一键快速设置（三大方案 · AI 光伏壁纸） ================= */
+  // 方案定义在 js/wallpapers.js 的 NAV_WALLPAPERS.schemes；
+  // 每个方案的图库 = list 里 group === 方案 id 的那批图。
+  let schemeGroup = 'ai-aurora';
+  let schemeApplying = false;   // 防连点：落库进行中再点不重复发请求
+
+  function schemeList(id) {
+    return (window.NAV_WALLPAPERS && window.NAV_WALLPAPERS.list.filter((x) => x.group === id)) || [];
+  }
+
+  function renderSchemeQuick() {
+    const W = window.NAV_WALLPAPERS;
+    const cards = $('#schemeCards');
+    if (!cards || !W || !W.schemes) return;
+    cards.innerHTML = W.schemes.map((s) => {
+      const n = schemeList(s.id).length;
+      return '<button class="scheme-card" type="button" data-scheme="' + esc(s.id) + '" title="一键套用「' + esc(s.name) + '」（含主题联动）">' +
+        '<span class="sc-bg" style="background-image:url(\'' + esc(s.cover) + '\')"></span>' +
+        '<span class="sc-shade"></span>' +
+        '<span class="sc-body"><b>' + esc(s.name) + '</b>' +
+        '<small>' + esc(s.desc) + ' · ' + n + ' 张</small>' +
+        '<span class="sc-apply">⚡ 一键套用</span></span></button>';
+    }).join('');
+    const tabs = $('#schemeTabs');
+    if (tabs) {
+      tabs.innerHTML = W.schemes.map((s) =>
+        '<button class="wp-ptab' + (s.id === schemeGroup ? ' on' : '') + '" type="button" data-scheme-tab="' + esc(s.id) + '" title="查看该方案的 AI 光伏图库">' + esc(s.name.replace(/^方案[一二三] · /, '')) + '</button>'
+      ).join('');
+    }
+    renderSchemeGrid();
+  }
+
+  function renderSchemeGrid() {
+    const grid = $('#schemeGrid');
+    if (!grid) return;
+    grid.innerHTML = schemeList(schemeGroup).map((it) =>
+      '<button class="wp-pick" type="button" data-scheme-wp="' + esc(it.id) + '" title="' + esc(it.name) + '">' +
+      '<img src="' + esc(it.thumb || it.value) + '" alt="" loading="lazy"/>' +
+      '<span class="wp-pick-name">' + esc(it.name) + '</span></button>'
+    ).join('');
+    syncSchemePickUI();
+  }
+
+  /* 给方案图库格子打「当前选中」高亮（与预置壁纸同一套反查逻辑） */
+  function syncSchemePickUI() {
+    const grid = $('#schemeGrid');
+    if (!grid || !window.NAV_WALLPAPERS) return;
+    const cur = ($('#setWallpaperValue') ? $('#setWallpaperValue').value : '').trim();
+    const hit = window.NAV_WALLPAPERS.find(cur);
+    grid.querySelectorAll('.wp-pick').forEach((c) => {
+      c.classList.toggle('on', !!hit && c.dataset.schemeWp === hit.id);
+    });
+    const cards = $('#schemeCards');
+    if (cards && hit) {
+      cards.querySelectorAll('.scheme-card').forEach((c) => {
+        c.classList.toggle('on', c.dataset.scheme === hit.group);
+      });
+    }
+  }
+
+  /* 把某张壁纸写进表单（值 + 类型 + 推荐遮罩/模糊）——方案卡与图库格子共用 */
+  function fillWallpaperForm(item) {
+    $('#setWallpaperValue').value = item.value;
+    syncWallpaperTypeUI(item.value, item.type);
+    if (item.opacity != null) {
+      $('#setWallpaperOpacity').value = item.opacity;
+      $('#setWallpaperOpacityVal').textContent = (+item.opacity).toFixed(2);
+    }
+    if (item.blur != null) {
+      $('#setWallpaperBlur').value = item.blur;
+      $('#setWallpaperBlurVal').textContent = item.blur;
+    }
+  }
+
+  /* 一键套用整套方案：推荐壁纸 + 推荐磨砂值 + 主题联动，立即保存落库。
+   * 主题联动写 site.defaultTheme —— 前端只对「没手动切过主题」的浏览器
+   * 生效（localStorage.theme 为空才跟随），手动选过的人保持自己的选择；
+   * 管理员本浏览器立刻切过去，配合左列预览马上能看到效果。 */
+  async function applySchemeQuick(schemeId) {
+    const W = window.NAV_WALLPAPERS;
+    const s = W && W.schemes && W.schemes.find((x) => x.id === schemeId);
+    if (!s || schemeApplying) return;
+    // 数据未加载（登录前点卡片 / 普通用户）时静默忽略：collectSettings 需要 state.data，
+    // 缺了会抛 TypeError。登录门禁下卡片本来就点不到，这里再兜一道。
+    if (!state.data) return;
+    const items = schemeList(schemeId);
+    if (!items.length) return;
+    schemeApplying = true;
+    try {
+      // 代表图 = 方案封面同款原图；找不到就退回该方案第一张
+      const coverMain = s.cover.replace(/\.t\.jpg$/, '.jpg');
+      const it = items.find((x) => x.value === coverMain) || items[0];
+      fillWallpaperForm(it);
+      collectSettings();
+      state.data.site = state.data.site || {};
+      state.data.site.defaultTheme = s.theme;
+      state.dirty = true; updateSaved();
+      // 本浏览器立刻切主题（写 localStorage 与后台主题按钮行为一致）
+      document.documentElement.setAttribute('data-theme', s.theme);
+      try { localStorage.setItem('theme', s.theme); } catch (e) {}
+      syncWallpaperPickUI(); syncSchemePickUI();
+      const st = $('#schemeStatus');
+      const pick = $('#wallpaperPickStatus');
+      if (pick) pick.textContent = '已套用「' + s.name + '」';
+      if (st) st.textContent = '⏳ 正在套用「' + s.name + '」…';
+      try {
+        await saveAll();
+        if (st) st.textContent = '✓ 已套用「' + s.name + '」并自动保存（主题联动：' + (s.theme === 'dark' ? '深色' : '浅色') + '；手动切过主题的访客不受影响）';
+      } catch (err) {
+        if (st) st.textContent = '⚠ 已套用「' + s.name + '」但保存失败：' + err.message + '（可点「保存设置」重试）';
+      }
+    } finally {
+      schemeApplying = false;
+    }
+  }
+
+  /* ===== 自动更换背景（后台设置区） ===== */
+  // 方案复选框：首次注入一次，之后只同步勾选态（避免每次回填重建 DOM）
+  function renderAutoSchemes() {
+    const box = $('#autoWpSchemes');
+    const W = window.NAV_WALLPAPERS;
+    if (!box || !W || !W.schemes || box.children.length) return;
+    box.innerHTML = W.schemes.map((s) => {
+      const n = schemeList(s.id).length;
+      return '<label><input type="checkbox" data-scheme="' + esc(s.id) + '" /> ' +
+        esc(s.name.replace(/^方案[一二三] · /, '')) + ' <span class="hint">(' + n + ')</span></label>';
+    }).join('');
+  }
+
+  // 频率切换：显示/隐藏对应的时间、星期、日期控件
+  function syncAutoFields() {
+    const freq = ($('#setAutoWpFreq') && $('#setAutoWpFreq').value) || 'daily';
+    const timeRow = $('#autoWpTimeRow'), weekRow = $('#autoWpWeekRow'), monthRow = $('#autoWpMonthRow');
+    const hint = $('#autoWpFreqHint');
+    if (timeRow) timeRow.style.display = (freq === 'weekly' || freq === 'monthly') ? 'none' : '';
+    if (weekRow) weekRow.style.display = freq === 'weekly' ? '' : 'none';
+    if (monthRow) monthRow.style.display = freq === 'monthly' ? '' : 'none';
+    const hints = {
+      hourly: '每小时整点换下一张',
+      daily: '每天在指定时间换下一张',
+      weekly: '每周指定星期几换下一张',
+      monthly: '每月指定日期换下一张'
+    };
+    if (hint) hint.textContent = hints[freq] || '';
+  }
+
+  // 回填配置到表单
+  function populateAutoWallpaper(cfg) {
+    renderAutoSchemes();
+    cfg = cfg || {};
+    const on = !!cfg.enabled;
+    const en = $('#setAutoWpEnabled');
+    if (en) en.checked = on;
+    const fields = $('#autoWpFields');
+    if (fields) fields.classList.toggle('auto-field-off', !on);
+    const st = $('#autoWpState');
+    if (st) { st.textContent = on ? '已开启' : '已关闭'; st.style.color = on ? 'var(--primary, #2f6fed)' : ''; }
+    if ($('#setAutoWpFreq')) $('#setAutoWpFreq').value = cfg.frequency || 'daily';
+    if ($('#setAutoWpTime')) $('#setAutoWpTime').value = cfg.time || '08:00';
+    if ($('#setAutoWpWeekday')) $('#setAutoWpWeekday').value = String(cfg.weekday != null ? cfg.weekday : 1);
+    if ($('#setAutoWpDay')) $('#setAutoWpDay').value = cfg.day || 1;
+    if ($('#setAutoWpMode')) $('#setAutoWpMode').value = cfg.mode || 'sequential';
+    if ($('#setAutoWpTheme')) $('#setAutoWpTheme').checked = cfg.followTheme !== false;
+    const chosen = Array.isArray(cfg.schemes) && cfg.schemes.length ? cfg.schemes : (window.NAV_WALLPAPERS ? window.NAV_WALLPAPERS.schemes.map((x) => x.id) : []);
+    document.querySelectorAll('#autoWpSchemes input[data-scheme]').forEach((x) => {
+      x.checked = chosen.indexOf(x.dataset.scheme) >= 0;
+    });
+    syncAutoFields();
+    renderAutoNext();
+  }
+
+  // 「下次换图」预览：用与前台同一套 auto.pick 算法，展示下次时间点会显示哪张
+  function renderAutoNext() {
+    const el = $('#autoWpNext');
+    if (!el) return;
+    const W = window.NAV_WALLPAPERS;
+    const en = $('#setAutoWpEnabled');
+    if (!W || !W.auto || !en || !en.checked) {
+      el.innerHTML = '开启后，访客打开页面时会按上面的规则自动换背景图。';
+      return;
+    }
+    const cfg = {
+      enabled: true,
+      schemes: Array.from(document.querySelectorAll('#autoWpSchemes input[data-scheme]:checked')).map((x) => x.dataset.scheme),
+      frequency: ($('#setAutoWpFreq') || {}).value || 'daily',
+      time: ($('#setAutoWpTime') || {}).value || '08:00',
+      weekday: $('#setAutoWpWeekday') ? +$('#setAutoWpWeekday').value : 1,
+      day: $('#setAutoWpDay') ? +$('#setAutoWpDay').value : 1,
+      mode: ($('#setAutoWpMode') || {}).value || 'sequential'
+    };
+    const picked = W.auto.pick(cfg, new Date());
+    if (!picked) { el.innerHTML = '未选择方案图库，请先勾选参与的方案。'; return; }
+    const p = picked.period;
+    const next = p.next;
+    const pad = (n) => (n < 10 ? '0' : '') + n;
+    const when = next.getFullYear() + '-' + pad(next.getMonth() + 1) + '-' + pad(next.getDate()) + ' ' + pad(next.getHours()) + ':' + pad(next.getMinutes());
+    const scheme = W.schemes.find((x) => x.id === picked.schemeId);
+    el.innerHTML = '下次换图：<b>' + when + '</b>　·　当前将显示：<b>' + esc(picked.item.name) + '</b>' +
+      (scheme ? '（' + esc(scheme.name.replace(/^方案[一二三] · /, '')) + '）' : '') +
+      '　·　图库共 ' + picked.poolSize + ' 张';
+  }
+
+  function bindSchemeQuick() {
+    renderSchemeQuick();
+    const cards = $('#schemeCards');
+    if (cards) cards.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-scheme]');
+      if (c) applySchemeQuick(c.dataset.scheme);
+    });
+    const tabs = $('#schemeTabs');
+    if (tabs) tabs.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-scheme-tab]');
+      if (!b) return;
+      schemeGroup = b.dataset.schemeTab;
+      tabs.querySelectorAll('.wp-ptab').forEach((x) => x.classList.toggle('on', x === b));
+      renderSchemeGrid();
+    });
+    const grid = $('#schemeGrid');
+    if (grid) grid.addEventListener('click', (e) => {
+      const cell = e.target.closest('[data-scheme-wp]');
+      if (!cell) return;
+      const item = window.NAV_WALLPAPERS.list.find((x) => x.id === cell.dataset.schemeWp);
+      if (!item) return;
+      fillWallpaperForm(item);
+      syncWallpaperPickUI(); syncSchemePickUI();
+      const st = $('#wallpaperPickStatus');
+      if (st) st.textContent = '已选「' + item.name + '」，点「保存设置」生效';
+    });
+
+    // —— 自动更换背景：任何改动都即时刷新预览 ——
+    const en = $('#setAutoWpEnabled');
+    if (en) en.addEventListener('change', async () => {
+      const fields = $('#autoWpFields');
+      if (fields) fields.classList.toggle('auto-field-off', !en.checked);
+      const st = $('#autoWpState');
+      if (st) { st.textContent = en.checked ? '已开启' : '已关闭'; st.style.color = en.checked ? 'var(--primary, #2f6fed)' : ''; }
+      renderAutoNext();
+      // 开关是用户最关心「立即生效」的动作，这里直接落库，无需再点保存设置
+      if (!state.data) return;
+      try {
+        collectSettings();
+        state.dirty = true; updateSaved();
+        await saveAll();
+        const sv = $('#settingsSaveStatus');
+        if (sv) { sv.className = 'sf-status ok'; sv.textContent = '✓ 自动更换已' + (en.checked ? '开启' : '关闭') + '并保存'; }
+      } catch (err) {
+        const sv = $('#settingsSaveStatus');
+        if (sv) { sv.className = 'sf-status err'; sv.textContent = '⚠ 自动更换设置保存失败：' + err.message; }
+      }
+    });
+    const freq = $('#setAutoWpFreq');
+    if (freq) freq.addEventListener('change', () => { syncAutoFields(); renderAutoNext(); });
+    ['#setAutoWpTime', '#setAutoWpWeekday', '#setAutoWpDay', '#setAutoWpMode'].forEach((sel) => {
+      const el = $(sel);
+      if (el) el.addEventListener('change', renderAutoNext);
+    });
+    const schemesBox = $('#autoWpSchemes');
+    if (schemesBox) schemesBox.addEventListener('change', renderAutoNext);
+    // 自动更换本来就在「保存设置」里随 collectSettings 一起落库；这里给个即时提示
+    const autoNext = $('#autoWpNext');
+    if (autoNext) autoNext.addEventListener('click', () => {
+      const sv = $('#settingsSaveStatus');
+      if (sv) { sv.className = 'sf-status'; sv.textContent = '自动更换设置需点「保存设置」后生效'; }
+    });
+  }
+
   /* ================= 预置壁纸（导航主题 20 张 + 磨砂类为主，随项目自带） ================= */
   // 默认停在「导航主题」——那是本项目的成套装壁纸，进来先看到它最有用。
   let wpPresetGroup = 'pv';
@@ -2032,13 +2313,17 @@
     const tabs = $('#wpPresetTabs');
     if (!grid || !window.NAV_WALLPAPERS) return;
     const W = window.NAV_WALLPAPERS;
+    // ai-* 三个方案组有自己专门的「一键快速设置」区块（卡片 + 图库），
+    // 这里过滤掉，避免同一批壁纸在两个区块重复出现。
+    const presetGroups = W.groups.filter((g) => !/^ai-/.test(g.id));
 
     // 分组按钮只建一次，之后只切换高亮
     if (tabs && !tabs.children.length) {
-      tabs.innerHTML = W.groups.map((g) =>
+      tabs.innerHTML = presetGroups.map((g) =>
         '<button class="wp-ptab' + (g.id === wpPresetGroup ? ' on' : '') + '" type="button" data-group="' +
         esc(g.id) + '" title="' + esc(g.hint) + '">' + esc(g.name) + '</button>'
       ).join('');
+      if (!presetGroups.some((g) => g.id === wpPresetGroup)) wpPresetGroup = presetGroups[0].id;
     } else if (tabs) {
       tabs.querySelectorAll('.wp-ptab').forEach((b) => b.classList.toggle('on', b.dataset.group === wpPresetGroup));
     }
@@ -2976,6 +3261,7 @@
     bindTheme();
     bindSettings();
     bindWallpaperHistory();  // 我的上传历史：点击套用 / 单张删除 / 清空
+    bindSchemeQuick();       // 一键快速设置：三大方案卡 + 分方案 AI 光伏图库
     bindCollapse();
     bindStudio();       // 右侧设置侧栏 + 首页预览（元素缺失时内部自动跳过）
     bindAdminNav();     // 左侧导航：区块切换 + 收缩（元素缺失时内部自动跳过）

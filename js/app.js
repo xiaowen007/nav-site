@@ -871,11 +871,44 @@
     if (/^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(/i.test(v)) return 'color';
     return 'image';
   }
-  function applyWallpaper() {
+  /* 方案主题联动：后台「一键快速设置」写入的 site.defaultTheme。
+   * 只对「从没手动切过主题」的浏览器生效 —— localStorage.theme 为空才跟随，
+   * 手动点过 🌓 的人保持自己的选择；管理员切方案时新访客会自动用配套主题。 */
+  function applyDefaultTheme() {
+    const s = (state.data && state.data.site) || {};
+    const t = s.defaultTheme === 'dark' ? 'dark' : (s.defaultTheme === 'light' ? 'light' : '');
+    if (!t) return;
+    let manual = null;
+    try { manual = localStorage.getItem('theme'); } catch (e) {}
+    if (manual) return;
+    if (document.documentElement.getAttribute('data-theme') === t) return;
+    document.documentElement.setAttribute('data-theme', t);
+  }
+
+  /* 自动更换背景：从 site.autoWallpaper 算出「当前周期该显示哪张图」。
+     静态站点没有服务端定时任务，所以按当前时刻算周期序号、从参与方案的图库里
+     确定性选一张 —— 同一周期所有访客看到同一张，跨周期自动变。
+     返回 null 表示未启用 / 无图库，前台回落到手动设置的壁纸。 */
+  let autoRotateTimer = null;
+  function resolveAutoWallpaper() {
+    const s = (state.data && state.data.site) || {};
+    const cfg = s.autoWallpaper;
+    if (!cfg || !cfg.enabled || !window.NAV_WALLPAPERS || !window.NAV_WALLPAPERS.auto) return null;
+    const picked = window.NAV_WALLPAPERS.auto.pick(cfg, new Date());
+    if (!picked || !picked.item) return null;
+    const scheme = (window.NAV_WALLPAPERS.schemes || []).find((x) => x.id === picked.schemeId) || null;
+    return { item: picked.item, scheme: scheme, followTheme: picked.period.config.followTheme, nextMs: picked.period.nextMs };
+  }
+
+  /* applyWallpaper 支持传入「自动选中的壁纸项」覆盖手动值；不传就用后台设置。 */
+  function applyWallpaper(auto) {
     const s = state.data.site || {};
-    const val = (s.wallpaperValue || '').trim();
-    let type = s.wallpaperType || '';
+    // 自动壁纸：值 / 类型 / 遮罩 / 模糊都用选中项的推荐值
+    const val = ((auto && auto.item.value) || s.wallpaperValue || '').trim();
+    let type = (auto && auto.item.type) || s.wallpaperType || '';
     if (!type && val) type = guessWallpaperType(val);
+    const opacity = auto && auto.item.opacity != null ? auto.item.opacity : s.wallpaperOpacity;
+    const blur = auto && auto.item.blur != null ? auto.item.blur : s.wallpaperBlur;
     if (type === 'none' || !val) {
       // 关闭/清空壁纸时主动清理，否则会残留上一次的壁纸
       document.body.classList.remove('wallpaper');
@@ -895,8 +928,39 @@
     }
     const bg = type === 'image' ? 'url("' + bgVal.replace(/"/g, '\\"') + '")' : val;
     document.body.style.setProperty('--wp-bg', bg);
-    document.body.style.setProperty('--wp-opacity', s.wallpaperOpacity != null ? s.wallpaperOpacity : 0.08);
-    document.body.style.setProperty('--wp-blur', (s.wallpaperBlur || 0) + 'px');
+    document.body.style.setProperty('--wp-opacity', opacity != null ? opacity : 0.08);
+    document.body.style.setProperty('--wp-blur', (blur || 0) + 'px');
+  }
+
+  /* 页面常开时，到「下一个周期边界」自动换图。定时器只在首次渲染时挂一次，
+     触发后重新算图并再挂下一个，直到用户关掉自动更换或离开页面。 */
+  function scheduleAutoRotate() {
+    if (autoRotateTimer) { clearTimeout(autoRotateTimer); autoRotateTimer = null; }
+    const auto = resolveAutoWallpaper();
+    if (!auto || !(auto.nextMs > 0)) return;
+    // 到点后 +1s 再切，避开整点边界的临界抖动；setTimeout 上限约 24.8 天，做好封顶
+    const delay = Math.min(auto.nextMs + 1000, 2147483647);
+    autoRotateTimer = setTimeout(() => {
+      autoRotateTimer = null;
+      const next = resolveAutoWallpaper();
+      if (next) {
+        applyWallpaper(next);
+        if (next.followTheme && next.scheme && next.scheme.theme) applyThemeName(next.scheme.theme, true);
+      }
+      scheduleAutoRotate();
+    }, delay);
+  }
+
+  /* 应用一个主题名；autoMode=true 表示这是自动换图触发的（仍尊重用户手动切换）。 */
+  function applyThemeName(t, autoMode) {
+    if (t !== 'dark' && t !== 'light') return;
+    if (autoMode) {
+      let manual = null;
+      try { manual = localStorage.getItem('theme'); } catch (e) {}
+      if (manual) return;   // 手动切过主题的人保持自己的选择
+    }
+    if (document.documentElement.getAttribute('data-theme') === t) return;
+    document.documentElement.setAttribute('data-theme', t);
   }
 
   /* ===== 悬浮滚动公告栏 =====
@@ -993,8 +1057,17 @@
     applyTypography();
     // 字号变了顶栏高度也会变，量一次回写 --top-h（侧栏 sticky / 锚点偏移都依赖它）
     scheduleSyncTopHeight();
-    // 壁纸
-    applyWallpaper();
+    // 方案主题联动（一键快速设置写入的 site.defaultTheme）
+    applyDefaultTheme();
+    // 壁纸：自动更换开启时用当前周期选中的图覆盖，否则用后台手动设置
+    const autoWp = resolveAutoWallpaper();
+    applyWallpaper(autoWp);
+    // 自动换图的主题联动（尊重用户手动切换过的主题）
+    if (autoWp && autoWp.followTheme && autoWp.scheme && autoWp.scheme.theme) {
+      applyThemeName(autoWp.scheme.theme, true);
+    }
+    // 页面常开时到下一个周期边界自动换图
+    scheduleAutoRotate();
     renderAnnounce();
     // 默认 / 记住分类
     // sessionStorage 在隐私模式 / 禁 Cookie 的浏览器里会直接抛错，本项目其它 6 处都包了

@@ -287,7 +287,96 @@
     { id: 'wp:scene-7', name: '风景 07', kind: 'img', group: 'scene',
       value: 'assets/wallpapers/scene-7.jpg', opacity: 0.22, blur: 6 },
     { id: 'wp:scene-8', name: '风景 08', kind: 'img', group: 'scene',
-      value: 'assets/wallpapers/scene-8.jpg', opacity: 0.22, blur: 6 }
+      value: 'assets/wallpapers/scene-8.jpg', opacity: 0.22, blur: 6 },
+
+    /* ---------- 一键方案 · AI 生成光伏壁纸（39 张，2026-12-05）----------
+       三个方案各一批，与 bg-preview.html 的三个方向一一对应：
+         ai-aurora 极光网格（浅色）14 张 —— 实景 + 组件特写混合
+         ai-cosmic 深空极光（深色）12 张 —— 星夜下的各类光伏场景
+         ai-warm   晨曦暖雾（浅色）13 张 —— 日出薄雾中的光伏场景
+       覆盖工商业光伏 / 地面电站 / 户用光伏三类场景。
+       与上面两组的区别：值是 assets/wallpapers/ai/ 下的 JPG（1536x1024，
+       单张约 300KB），thumb 为 480px 小图；dark 标记深色系款。 */
+    { id: 'wp:ai-aurora-01', name: '光能底纹', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-01.jpg', thumb: 'assets/wallpapers/ai/aurora-01.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-02', name: '蓝调光伏海', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-02.jpg', thumb: 'assets/wallpapers/ai/aurora-02.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-03', name: '河畔阵列', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-03.jpg', thumb: 'assets/wallpapers/ai/aurora-03.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-04', name: '田野几何', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-04.jpg', thumb: 'assets/wallpapers/ai/aurora-04.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-05', name: '板面雨滴', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-05.jpg', thumb: 'assets/wallpapers/ai/aurora-05.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-06', name: '水上光伏', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-06.jpg', thumb: 'assets/wallpapers/ai/aurora-06.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-07', name: '硅片微距', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-07.jpg', thumb: 'assets/wallpapers/ai/aurora-07.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-08', name: '光能插画', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-08.jpg', thumb: 'assets/wallpapers/ai/aurora-08.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-09', name: '阵列透视', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-09.jpg', thumb: 'assets/wallpapers/ai/aurora-09.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-10', name: '厂区屋顶', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-10.jpg', thumb: 'assets/wallpapers/ai/aurora-10.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-11', name: '丘陵电站', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-11.jpg', thumb: 'assets/wallpapers/ai/aurora-11.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-12', name: '沙漠电站', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-12.jpg', thumb: 'assets/wallpapers/ai/aurora-12.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-13', name: '户用屋顶', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-13.jpg', thumb: 'assets/wallpapers/ai/aurora-13.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-aurora-14', name: '乡村光伏', kind: 'img', group: 'ai-aurora',
+      value: 'assets/wallpapers/ai/aurora-14.jpg', thumb: 'assets/wallpapers/ai/aurora-14.t.jpg', opacity: 0.14, blur: 0 },
+
+    { id: 'wp:ai-cosmic-01', name: '园区星夜', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-01.jpg', thumb: 'assets/wallpapers/ai/cosmic-01.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-02', name: '夜光车棚', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-02.jpg', thumb: 'assets/wallpapers/ai/cosmic-02.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-03', name: '水上星夜', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-03.jpg', thumb: 'assets/wallpapers/ai/cosmic-03.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-04', name: '高原星夜', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-04.jpg', thumb: 'assets/wallpapers/ai/cosmic-04.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-05', name: '仓库夜幕', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-05.jpg', thumb: 'assets/wallpapers/ai/cosmic-05.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-06', name: '别墅星夜', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-06.jpg', thumb: 'assets/wallpapers/ai/cosmic-06.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-07', name: '极光电池片', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-07.jpg', thumb: 'assets/wallpapers/ai/cosmic-07.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-08', name: '山地铁流', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-08.jpg', thumb: 'assets/wallpapers/ai/cosmic-08.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-09', name: '极光电站', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-09.jpg', thumb: 'assets/wallpapers/ai/cosmic-09.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-10', name: '厂房夜色', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-10.jpg', thumb: 'assets/wallpapers/ai/cosmic-10.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-11', name: '戈壁星河', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-11.jpg', thumb: 'assets/wallpapers/ai/cosmic-11.t.jpg', opacity: 0.12, blur: 0 },
+    { id: 'wp:ai-cosmic-12', name: '人家灯火', kind: 'img', group: 'ai-cosmic', dark: true,
+      value: 'assets/wallpapers/ai/cosmic-12.jpg', thumb: 'assets/wallpapers/ai/cosmic-12.t.jpg', opacity: 0.12, blur: 0 },
+
+    { id: 'wp:ai-warm-01', name: '农光互补', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-01.jpg', thumb: 'assets/wallpapers/ai/warm-01.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-02', name: '暖阳板面', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-02.jpg', thumb: 'assets/wallpapers/ai/warm-02.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-03', name: '楼宇晨光', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-03.jpg', thumb: 'assets/wallpapers/ai/warm-03.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-04', name: '厂房朝晖', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-04.jpg', thumb: 'assets/wallpapers/ai/warm-04.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-05', name: '农舍炊烟', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-05.jpg', thumb: 'assets/wallpapers/ai/warm-05.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-06', name: '湖上日出', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-06.jpg', thumb: 'assets/wallpapers/ai/warm-06.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-07', name: '草原晨雾', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-07.jpg', thumb: 'assets/wallpapers/ai/warm-07.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-08', name: '山城晨曦', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-08.jpg', thumb: 'assets/wallpapers/ai/warm-08.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-09', name: '别墅暖阳', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-09.jpg', thumb: 'assets/wallpapers/ai/warm-09.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-10', name: '晨光车棚', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-10.jpg', thumb: 'assets/wallpapers/ai/warm-10.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-11', name: '家顶暖阳', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-11.jpg', thumb: 'assets/wallpapers/ai/warm-11.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-12', name: '晨曦电站', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-12.jpg', thumb: 'assets/wallpapers/ai/warm-12.t.jpg', opacity: 0.14, blur: 0 },
+    { id: 'wp:ai-warm-13', name: '炊烟村落', kind: 'img', group: 'ai-warm',
+      value: 'assets/wallpapers/ai/warm-13.jpg', thumb: 'assets/wallpapers/ai/warm-13.t.jpg', opacity: 0.14, blur: 0 }
   ];
 
   var groups = [
@@ -296,8 +385,112 @@
     { id: 'frost', name: '磨砂玻璃', hint: '渐变 + 噪点颗粒，最接近真实磨砂质感' },
     { id: 'soft', name: '柔光弥散', hint: '纯渐变、零体积，最轻量' },
     { id: 'plain', name: '纯净单色', hint: '不抢卡片注意力' },
-    { id: 'scene', name: '自然风景', hint: '随项目自带，不依赖外链' }
+    { id: 'scene', name: '自然风景', hint: '随项目自带，不依赖外链' },
+    { id: 'ai-aurora', name: '方案一·极光网格', hint: 'AI 生成 · 光伏实景 + 组件特写 14 张，浅色科技感' },
+    { id: 'ai-cosmic', name: '方案二·深空极光', hint: 'AI 生成 · 星夜光伏 12 张，配深色主题' },
+    { id: 'ai-warm', name: '方案三·晨曦暖雾', hint: 'AI 生成 · 暖色光伏 13 张，温暖亲和' }
   ];
+
+  /* 「一键快速设置」的三套方案定义（后台渲染方案卡用）。
+     cover 为方案代表图（缩略图）；theme 为该方案配套的主题：
+     套用时写 site.defaultTheme，前端只对「没手动切过主题」的浏览器生效。 */
+  var schemes = [
+    { id: 'ai-aurora', name: '方案一 · 极光网格', theme: 'light',
+      desc: '浅色科技 · 实景+特写',
+      cover: 'assets/wallpapers/ai/aurora-02.t.jpg',
+      grad: 'linear-gradient(135deg,#dfe7ff 0%,#c7d7fe 45%,#f3d5fc 100%)' },
+    { id: 'ai-cosmic', name: '方案二 · 深空极光', theme: 'dark',
+      desc: '深蓝夜空 · 星点极光',
+      cover: 'assets/wallpapers/ai/cosmic-09.t.jpg',
+      grad: 'linear-gradient(135deg,#101a33 0%,#1b1440 55%,#3d1236 100%)' },
+    { id: 'ai-warm', name: '方案三 · 晨曦暖雾', theme: 'light',
+      desc: '晨光暖调 · 薄雾电站',
+      cover: 'assets/wallpapers/ai/warm-12.t.jpg',
+      grad: 'linear-gradient(135deg,#ffe3c4 0%,#ffc9d8 55%,#e4d0ff 100%)' }
+  ];
+
+  /* ===== 自动更换背景：按时间「确定性选图」 =====
+     静态站点没有服务端定时任务，所以采用「按当前时刻算出周期序号，再从参与
+     方案的图库里选一张」：同一周期内所有访客看到同一张，跨周期自动变。
+     前后台共用这一套算法 —— 后台预览与前台实际显示永远一致。
+     cfg 字段：enabled / schemes[] / frequency / time / weekday / day / mode / followTheme */
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function utcDay(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+  function schemeIds() { return (schemes || []).map(function (s) { return s.id; }); }
+
+  var autoCtrl = {
+    /* 归一化配置：容错老数据 / 缺失字段，保证 period/pick 拿到的一定是合法值 */
+    normalize: function (cfg) {
+      cfg = cfg || {};
+      var freq = cfg.frequency || 'daily';
+      if (['hourly', 'daily', 'weekly', 'monthly'].indexOf(freq) < 0) freq = 'daily';
+      var tm = /^(\d{1,2}):(\d{2})$/.exec(String(cfg.time || '08:00'));
+      var hh = tm ? Math.min(23, parseInt(tm[1], 10)) : 8;
+      var mm = tm ? Math.min(59, parseInt(tm[2], 10)) : 0;
+      var pick = Array.isArray(cfg.schemes) && cfg.schemes.length ? cfg.schemes : schemeIds();
+      var valid = {}; schemeIds().forEach(function (id) { valid[id] = 1; });
+      pick = pick.filter(function (id) { return valid[id]; });
+      if (!pick.length) pick = schemeIds();
+      return {
+        enabled: !!cfg.enabled,
+        frequency: freq,
+        hour: hh, minute: mm,
+        weekday: ((parseInt(cfg.weekday, 10) || 0) + 7) % 7,
+        day: Math.max(1, Math.min(28, parseInt(cfg.day, 10) || 1)),
+        schemes: pick,
+        mode: cfg.mode === 'random' ? 'random' : 'sequential',
+        followTheme: cfg.followTheme !== false
+      };
+    },
+    /* 当前周期：index 用于选图，next 用于定时器到点切换 */
+    period: function (cfg, now) {
+      var c = this.normalize(cfg);
+      now = now || new Date();
+      var y = now.getFullYear(), mo = now.getMonth(), d = now.getDate();
+      var curStart, next, index;
+      if (c.frequency === 'hourly') {
+        curStart = new Date(y, mo, d, now.getHours(), 0, 0, 0);
+        next = new Date(curStart.getTime() + 3600000);
+        index = Math.floor(curStart.getTime() / 3600000);
+      } else if (c.frequency === 'weekly') {
+        var back = (now.getDay() - c.weekday + 7) % 7;
+        curStart = new Date(y, mo, d - back, c.hour, c.minute, 0, 0);
+        if (now < curStart) curStart = new Date(curStart.getTime() - 7 * 86400000);
+        next = new Date(curStart.getTime() + 7 * 86400000);
+        index = Math.floor(utcDay(curStart) / 7);
+      } else if (c.frequency === 'monthly') {
+        curStart = new Date(y, mo, c.day, c.hour, c.minute, 0, 0);
+        if (now < curStart) curStart = new Date(y, mo - 1, c.day, c.hour, c.minute, 0, 0);
+        next = new Date(curStart.getFullYear(), curStart.getMonth() + 1, c.day, c.hour, c.minute, 0, 0);
+        index = curStart.getFullYear() * 12 + curStart.getMonth();
+      } else {
+        curStart = new Date(y, mo, d, c.hour, c.minute, 0, 0);
+        if (now < curStart) curStart = new Date(y, mo, d - 1, c.hour, c.minute, 0, 0);
+        next = new Date(curStart.getFullYear(), curStart.getMonth(), curStart.getDate() + 1, c.hour, c.minute, 0, 0);
+        index = utcDay(curStart);
+      }
+      return { config: c, index: index, start: curStart, next: next, nextMs: next.getTime() - now.getTime() };
+    },
+    /* 按周期从参与方案图库里选一张。sequential = 顺序轮换，random = 以周期为种子的确定性伪随机 */
+    pick: function (cfg, now) {
+      var p = this.period(cfg, now);
+      var c = p.config;
+      var pool = [];
+      c.schemes.forEach(function (id) {
+        list.forEach(function (it) { if (it.group === id) pool.push({ item: it, schemeId: id }); });
+      });
+      if (!pool.length) return null;
+      var idx;
+      if (c.mode === 'random') {
+        var seed = (p.index * 9301 + 49297) % 233280;
+        idx = Math.floor((seed / 233280) * pool.length) % pool.length;
+      } else {
+        idx = ((p.index % pool.length) + pool.length) % pool.length;
+      }
+      var chosen = pool[idx];
+      return { item: chosen.item, schemeId: chosen.schemeId, poolSize: pool.length, position: idx, period: p };
+    }
+  };
 
   var byValue = {};
   /* type 由 kind 推导，不手写：60 项手写一遍迟早写漏一个，
@@ -311,6 +504,8 @@
   window.NAV_WALLPAPERS = {
     list: list,
     groups: groups,
+    schemes: schemes,
+    auto: autoCtrl,
     /* 按壁纸值反查预置项：后台用它打「当前选中」的高亮。
        data-uri 那种超长值用全等匹配，图片路径再做一次「去掉前导 ./ 」的宽容匹配。 */
     find: function (value) {

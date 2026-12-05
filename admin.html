@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>后台管理 · 共享导航</title>
-  <link rel="stylesheet" href="css/style.css?v=202612051731" />
+  <link rel="stylesheet" href="css/style.css?v=202612051915" />
   <style>
     /* 宽度上限：原 1560px 在 1920 屏上左右各空 180px，预览区被白白压窄。
        提到 1720px，配合右侧面板的 vw 自适应，宽屏才能真正用满。
@@ -362,6 +362,46 @@
     .wp-pick:hover .wp-zoom { opacity: 1; }
     .wp-zoom:hover { background: rgba(47,111,237,.95); }
     .wp-pick:hover .wp-history-del { right: 4px; }
+
+    /* 一键快速设置：三张方案卡（背景 = 方案代表图 + 压暗渐变，保证文字可读） */
+    .scheme-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 900px) { .scheme-cards { grid-template-columns: 1fr; } }
+    .scheme-card {
+      position: relative; display: block; min-height: 104px; padding: 12px;
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      cursor: pointer; text-align: left; background: var(--bg-2, #f3f5f9);
+      transition: border-color .15s, box-shadow .15s, transform .15s;
+    }
+    .scheme-card:hover { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(47,111,237,.18); transform: translateY(-1px); }
+    .scheme-card .sc-bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+    .scheme-card .sc-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.08) 0%, rgba(0,0,0,.46) 100%); }
+    .scheme-card .sc-body { position: relative; display: flex; flex-direction: column; gap: 3px; justify-content: flex-end; height: 100%; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.55); }
+    .scheme-card b { font-size: 13px; font-weight: 600; }
+    .scheme-card small { font-size: 10.5px; opacity: .94; }
+    .scheme-card .sc-apply {
+      margin-top: 6px; align-self: flex-start; padding: 4px 10px;
+      background: rgba(255,255,255,.94); color: #1f2933; border: 0; border-radius: 7px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .scheme-card .sc-apply:hover { background: #fff; }
+    .scheme-card.on { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(47,111,237,.3); }
+
+    /* 自动更换背景：紧凑表单行 */
+    .auto-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 9px 0; }
+    .auto-row > .srl { min-width: 76px; font-size: 12px; color: var(--muted, #6b7280); }
+    .auto-row select, .auto-row input[type="time"], .auto-row input[type="number"] {
+      padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--bg-2, #fff); color: var(--text, #1f2933); font-size: 12px;
+    }
+    .auto-row input[type="number"] { width: 62px; }
+    .auto-schemes { display: flex; gap: 12px; flex-wrap: wrap; }
+    .auto-schemes label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; }
+    .auto-next {
+      margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 11.5px;
+      background: var(--bg-2, #f3f5f9); border: 1px dashed var(--border); color: var(--muted, #6b7280);
+    }
+    .auto-next b { color: var(--primary, #2f6fed); }
+    .auto-field-off { opacity: .42; pointer-events: none; }
 
     /* 本地壁纸大图预览灯箱（独立于 .modal，避免被 380px 宽度限制） */
     .wp-lightbox {
@@ -1276,6 +1316,80 @@
 
           <!-- 壁纸设置 -->
           <section class="side-view" data-view="wall">
+            <!-- 一键快速设置：三大方案（AI 光伏壁纸）一键套用 + 分方案图库 -->
+            <div class="settings-section gs-wide">
+              <h4>一键快速设置</h4>
+              <div class="scheme-cards" id="schemeCards"><!-- 方案卡由 JS 注入 --></div>
+
+              <!-- 自动更换：按时间周期从参与方案的图库里自动换背景图 -->
+              <div id="autoWallpaperBox" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
+                <div class="auto-row" style="justify-content:space-between">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <b style="font-size:13px">🔄 自动更换背景</b>
+                    <label class="switch"><input type="checkbox" id="setAutoWpEnabled"><span class="slider"></span></label>
+                    <span class="hint" id="autoWpState">已关闭</span>
+                  </div>
+                </div>
+                <div id="autoWpFields">
+                  <div class="auto-row">
+                    <span class="srl">更换频率</span>
+                    <select id="setAutoWpFreq">
+                      <option value="hourly">每小时</option>
+                      <option value="daily" selected>每天</option>
+                      <option value="weekly">每周</option>
+                      <option value="monthly">每月</option>
+                    </select>
+                    <span class="hint" id="autoWpFreqHint">每天在指定时间换下一张</span>
+                  </div>
+                  <div class="auto-row" id="autoWpTimeRow">
+                    <span class="srl">换图时间</span>
+                    <input type="time" id="setAutoWpTime" value="08:00" />
+                    <span class="hint">到点后自动换成下一张</span>
+                  </div>
+                  <div class="auto-row" id="autoWpWeekRow" style="display:none">
+                    <span class="srl">星期几</span>
+                    <select id="setAutoWpWeekday">
+                      <option value="1">周一</option><option value="2">周二</option>
+                      <option value="3">周三</option><option value="4">周四</option>
+                      <option value="5">周五</option><option value="6">周六</option>
+                      <option value="0">周日</option>
+                    </select>
+                  </div>
+                  <div class="auto-row" id="autoWpMonthRow" style="display:none">
+                    <span class="srl">每月几号</span>
+                    <input type="number" id="setAutoWpDay" min="1" max="28" value="1" />
+                    <span class="hint">1–28，避免大小月问题</span>
+                  </div>
+                  <div class="auto-row">
+                    <span class="srl">参与方案</span>
+                    <div class="auto-schemes" id="autoWpSchemes"><!-- 复选由 JS 注入 --></div>
+                  </div>
+                  <div class="auto-row">
+                    <span class="srl">换图顺序</span>
+                    <select id="setAutoWpMode">
+                      <option value="sequential">按顺序轮换</option>
+                      <option value="random">随机（按日期确定）</option>
+                    </select>
+                    <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;cursor:pointer;margin-left:8px">
+                      <input type="checkbox" id="setAutoWpTheme" checked /> 主题随方案切换
+                    </label>
+                  </div>
+                  <div class="auto-next" id="autoWpNext">开启后，访客打开页面时会按上面的规则自动换背景图。</div>
+                </div>
+                <p class="settings-hint" style="margin-top:8px">
+                  纯静态站点没有服务器定时任务，采用<b>按时间确定性选图</b>：同一周期内所有访客看到同一张，到点自动换下一张，页面开着也会在到点时切换。
+                  访客若手动点过 🌓 切换主题，主题联动不会再覆盖他的选择。自动更换<b>不改动</b>你手动设置的壁纸值。
+                </p>
+              </div>
+
+              <div class="wp-ptabs" id="schemeTabs" style="margin-top:12px"><!-- 方案图库分组按钮由 JS 注入 --></div>
+              <div class="wp-pick-grid" id="schemeGrid"><!-- 格子由 JS 注入 --></div>
+              <p class="settings-hint" id="schemeStatus">
+                点<b>方案卡</b>＝一键套用整套方案（推荐壁纸 + 推荐遮罩/模糊 + <b>主题联动</b>，自动保存立即生效）；
+                下方图库是该方案的 AI 光伏壁纸（<b>工商业 / 地面电站 / 户用光伏</b>场景全覆盖），点格子换用其中一张，点「保存设置」生效。
+              </p>
+            </div>
+
             <div class="settings-section">
               <h4>背景壁纸</h4>
               <div class="settings-row">
@@ -1514,9 +1628,9 @@
       } catch (e) {}
     })();
   </script>
-  <script src="js/logos.js?v=202612051731"></script>
-  <script src="js/totop.js?v=202612051731"></script>
-  <script src="js/wallpapers.js?v=202612051731"></script>
-  <script src="js/admin.js?v=202612051731"></script>
+  <script src="js/logos.js?v=202612051915"></script>
+  <script src="js/totop.js?v=202612051915"></script>
+  <script src="js/wallpapers.js?v=202612051915"></script>
+  <script src="js/admin.js?v=202612051915"></script>
 </body>
 </html>
