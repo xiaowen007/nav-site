@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>后台管理 · 共享导航</title>
-  <link rel="stylesheet" href="css/style.css?v=202612312143" />
+  <link rel="stylesheet" href="css/style.css?v=202701011424" />
   <style>
     /* 宽度上限：原 1560px 在 1920 屏上左右各空 180px，预览区被白白压窄。
        提到 1720px，配合右侧面板的 vw 自适应，宽屏才能真正用满。
@@ -783,9 +783,85 @@
       .settings-head { position: static; }
       .settings-panel .side-tabs { position: static; }
     }
+
+    /* ===== 五步液态玻璃：后台工作台同步升级 =====
+       共用 css/style.css 的光学令牌与本页注入的 #lens / #lens-strong。
+       1 模糊 28px → 2 增色 170% → 3 叠白 10%(深色 8%) →
+       4 细亮边 + 内缘高光 → 5 折射（光学近似 + 支持时 SVG scale 16/18）。
+       表格行与输入框保持实心底，避免高密度数据录入时对比度下降。 */
+    .admin-nav, .panel, .pv-panel, .settings-panel, .admin-head {
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 8%) 0%, transparent 42%),
+        var(--glass-fill);
+      border: 1px solid var(--glass-brd);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .48),
+        var(--glass-stroke),
+        inset 0 -1px 0 rgba(120, 160, 220, .16),
+        var(--glass-shadow);
+    }
+    /* 设置侧栏与首页预览区承载密集控件，第 3 步叠白提档保可读 */
+    .settings-panel, .pv-panel {
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 10%) 0%, transparent 42%),
+        var(--glass-3);
+    }
+    body.wallpaper .admin-nav, body.wallpaper .panel, body.wallpaper .pv-panel,
+    body.wallpaper .settings-panel, body.wallpaper .admin-head {
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 12%) 0%, transparent 42%),
+        rgb(255 255 255 / 42%);
+    }
+    [data-theme="dark"] body.wallpaper .admin-nav, [data-theme="dark"] body.wallpaper .panel,
+    [data-theme="dark"] body.wallpaper .pv-panel, [data-theme="dark"] body.wallpaper .settings-panel,
+    [data-theme="dark"] body.wallpaper .admin-head {
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 10%) 0%, transparent 42%),
+        rgb(10 16 30 / 42%);
+    }
+    /* 第 5 步 · 真实 SVG 折射：仅当浏览器支持 backdrop-filter: url() 时启用 */
+    .has-lens-refract .admin-nav, .has-lens-refract .panel, .has-lens-refract .pv-panel,
+    .has-lens-refract .settings-panel, .has-lens-refract .admin-head {
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens);
+    }
+    .has-lens-refract body.wallpaper .admin-nav, .has-lens-refract body.wallpaper .panel,
+    .has-lens-refract body.wallpaper .pv-panel, .has-lens-refract body.wallpaper .settings-panel,
+    .has-lens-refract body.wallpaper .admin-head {
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens-strong);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens-strong);
+    }
   </style>
 </head>
 <body>
+  <!-- 液态玻璃折射滤镜（与前台同源）：scale=16 标准档，#lens-strong 为壁纸模式 scale=18。
+       仅作用于 backdrop-filter 的取样，不影响后台表格与表单文字清晰度。 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="5" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="lens-strong" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="5" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <script>
+    /* 第 5 步特性探测：与前台同源。仅浏览器支持 backdrop-filter: url(#lens)
+       时加类启用真实 SVG 位移，否则走前四步 + 光学近似折射。 */
+    (function () {
+      try {
+        if (CSS.supports('backdrop-filter', 'blur(1px), url(#lens)') ||
+            CSS.supports('-webkit-backdrop-filter', 'blur(1px), url(#lens)')) {
+          document.documentElement.classList.add('has-lens-refract');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <header class="topbar">
     <div class="brand"><span>🛠️</span><span>后台管理</span></div>
     <div style="flex:1"></div>
@@ -1628,9 +1704,9 @@
       } catch (e) {}
     })();
   </script>
-  <script src="js/logos.js?v=202612312143"></script>
-  <script src="js/totop.js?v=202612312143"></script>
-  <script src="js/wallpapers.js?v=202612312143"></script>
-  <script src="js/admin.js?v=202612312143"></script>
+  <script src="js/logos.js?v=202701011424"></script>
+  <script src="js/totop.js?v=202701011424"></script>
+  <script src="js/wallpapers.js?v=202701011424"></script>
+  <script src="js/admin.js?v=202701011424"></script>
 </body>
 </html>

@@ -33,28 +33,28 @@
   /* 开启壁纸时顶栏 / 侧栏改用半透明面板，让壁纸能全屏透出（不透明面板会挡住壁纸） */
   --panel-translucent: rgba(255, 255, 255, .78);
 
-  /* ===== 毛玻璃（glassmorphism）设计令牌 =====
-   * 页面底层是一层柔和的多点渐变（--page-bg），顶栏 / 侧栏 / 卡片浮在它上面：
-   * 半透明填补 + backdrop-filter 模糊身后内容，滚过长内容时玻璃感最明显。
-   * --bg / --panel 保持不透明，供后台等需要高可读性的区域继续使用。
-   *
-   * 色彩浓度经过实测标定：底色太淡（如 #dce8ff 一档）时，58% 白的玻璃层叠上去
-   * 与纯白几乎无差，毛玻璃在浅色主题下「看不见」；这里刻意把色斑压深一档，
-   * 让玻璃面板透出可见的冷/暖色调，同时仍保持深色文字的高可读性。 */
+  /* ===== 五步液态玻璃设计令牌 =====
+   * 玻璃的「透」不靠把面板调透明，而靠背后有可折射的大块明暗。
+   * 五步顺序不可乱：1 模糊 → 2 增色 → 3 叠白 → 4 亮边 → 5 折射(SVG #lens)。
+   * 第 3 步叠白刻意压到 10%（深色 8%）：原先 55~58% 是「白墙」，挡住了背景，
+   * 玻璃只剩一个空框；可读性由背景底座的径向晕与细亮边共同兜住。
+   * --bg / --panel 保持不透明，供后台表格等高密度区域继续使用。 */
   --page-bg:
-    radial-gradient(1100px 620px at 8% -8%, #c3d7ff 0%, rgba(195, 215, 255, 0) 62%),
-    radial-gradient(900px 520px at 102% 2%, #ffcfdf 0%, rgba(255, 207, 223, 0) 58%),
-    radial-gradient(1000px 700px at 48% 112%, #b7eeda 0%, rgba(183, 238, 218, 0) 62%),
-    radial-gradient(760px 460px at 78% 46%, #ffebc9 0%, rgba(255, 235, 201, 0) 60%),
-    linear-gradient(180deg, #ebf0fa 0%, #e6ecf7 100%);
-  --glass-1: rgba(255, 255, 255, .58);   /* 顶栏 / 侧栏 / 顶部导航：面积大、透得多 */
-  --glass-2: rgba(255, 255, 255, .55);   /* 卡片 / 小卡片 */
-  --glass-3: rgba(255, 255, 255, .82);   /* 弹窗 / 下拉：可读性优先 */
-  --glass-hover: rgba(255, 255, 255, .88);
-  --glass-brd: rgba(255, 255, 255, .75);        /* 玻璃上沿高光边 */
-  --glass-brd-soft: rgba(163, 182, 210, .38);   /* 玻璃之间的分隔线 */
-  --glass-blur: 20px;
-  --glass-saturate: 180%;
+    radial-gradient(ellipse 68% 52% at 18% 4%, rgba(120, 168, 240, .46), transparent 62%),
+    radial-gradient(ellipse 62% 50% at 86% 90%, rgba(196, 168, 240, .44), transparent 60%),
+    linear-gradient(180deg, #e9eef8 0%, #dfe6f4 100%);
+  --glass-blur: 28px;                             /* 第 1 步：模糊 */
+  --glass-saturate: 170%;                         /* 第 2 步：增色，防发灰 */
+  --glass-fill: rgb(255 255 255 / 10%);           /* 第 3 步：叠白（通透明度） */
+  --glass-fill-hover: rgb(255 255 255 / 14%);     /* 悬停微提亮 */
+  --glass-fill-strong: rgb(255 255 255 / 16%);    /* 弹窗/浮层：可读性优先 */
+  --glass-brd: rgba(255, 255, 255, .20);          /* 第 4 步：1px 细亮边，宁淡勿粗 */
+  --glass-brd-soft: rgba(163, 182, 210, .28);     /* 玻璃之间的分隔线 */
+  --glass-stroke: inset 1px 1px #fff8, inset -1px -1px #ffffff14; /* 第 4 步：内缘光带出厚度 */
+  --glass-1: var(--glass-fill);                   /* 顶栏 / 侧栏 / 顶部导航 */
+  --glass-2: var(--glass-fill);                   /* 卡片 / 小卡片 */
+  --glass-3: var(--glass-fill-strong);            /* 弹窗 / 下拉 */
+  --glass-hover: var(--glass-fill-hover);
   --glass-shadow: 0 4px 18px rgba(31, 41, 51, .08);
 }
 
@@ -405,9 +405,8 @@ a { color: inherit; text-decoration: none; }
      用户往右一划，内容整体左移、左边被切掉。
      归零后轨道能正常收到 1fr 以内，长名走省略号（.name 已有 overflow/ellipsis）。 */
   min-width: 0;
-  /* 毛玻璃卡片：半透明 + 上沿高光边。刻意不加 backdrop-filter ——
-     卡片数量多（一屏几十张），逐张实时模糊会明显掉帧；
-     背后是柔和渐变 + 半透明填充，肉眼看同样是玻璃质感。 */
+  /* 五步液态玻璃卡片：完整模糊 + 增色 + 叠白 + 亮边 + SVG 折射，
+     统一在下方「五步液态玻璃」段接入（含壁纸模式 scale=18 强档）。 */
   background: var(--glass-2);
   border: 1px solid var(--glass-brd);
   border-radius: var(--radius);
@@ -418,7 +417,7 @@ a { color: inherit; text-decoration: none; }
   transform: translateY(-2px);
   background: var(--glass-hover);
   border-color: var(--primary);
-  box-shadow: 0 8px 22px rgba(47,111,237,.16);
+  box-shadow: var(--glass-stroke), 0 8px 22px rgba(47,111,237,.16);
 }
 .card .thumb {
   width: 40px;
@@ -702,11 +701,20 @@ body.wallpaper::before {
   background: var(--wp-bg, none); background-size: cover; background-position: center;
   filter: blur(var(--wp-blur, 0px));
 }
+/* 可读性保险：玻璃薄到 10% 后，照片背景自身明暗不可控，
+   在玻璃正下方（内容区中央）压一层大半径径向晕：浅色主题提亮保深字，
+   深色主题压暗 34% 保白字。柔和大形状，不引入细碎纹理。 */
 body.wallpaper::after {
   content: ''; position: fixed; inset: 0; z-index: -1;
-  background: rgba(255,255,255,var(--wp-opacity, 0.08));
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 45%, rgba(255,255,255,var(--wp-halo, .36)), transparent 72%),
+    rgba(255,255,255,calc(var(--wp-opacity, 0.08) + var(--wp-dim, .18)));
 }
-[data-theme="dark"] body.wallpaper::after { background: rgba(0,0,0,var(--wp-opacity, 0.08)); }
+[data-theme="dark"] body.wallpaper::after {
+  background:
+    radial-gradient(ellipse 72% 58% at 50% 45%, rgba(0,0,0,var(--wp-halo, .34)), transparent 72%),
+    rgba(0,0,0,calc(var(--wp-opacity, 0.08) + var(--wp-dim, .26)));
+}
 /* 顶栏 / 侧栏 / 顶部导航本身就是毛玻璃层（见 --glass-1）：半透明 + backdrop-filter，
    壁纸或正文都能从背后透出并被模糊，所以这里不再需要单独的「壁纸模式」覆盖。 */
 
@@ -716,21 +724,22 @@ body.wallpaper::after {
      → body.wallpaper::before/::after（用户壁纸，z-index:-1）→ 页面内容。
    两层都挂在 html 上而非 body：body 需保持透明让负 z-index 的壁纸层透出（见上方说明）。
    pointer-events:none 保证不挡点击；壁纸开启时星点/光晕仍在其下，自动被盖住。 */
-[data-theme="dark"] html::before,
-[data-theme="dark"] html::after {
+:root[data-theme="dark"]::before,
+:root[data-theme="dark"]::after {
   content: ''; position: fixed; inset: 0; z-index: -2; pointer-events: none;
 }
 /* 星点：两套不同密度的径向点阵叠加，制造自然散布感 */
-[data-theme="dark"] html::before {
+:root[data-theme="dark"]::before {
   background-image:
     radial-gradient(circle, rgba(255,255,255,.55) .8px, transparent 1px),
     radial-gradient(circle, rgba(255,255,255,.3) .7px, transparent 1px);
   background-size: 32px 32px, 53px 53px;
   background-position: 0 0, 14px 21px;
-  opacity: .45;
+  /* 教程禁用细碎背景：星点压到极淡，只留夜空氛围，不干扰玻璃折射 */
+  opacity: .12;
 }
 /* 漂移光晕：两团极光色缓慢游走，给静态渐变加一层呼吸感 */
-[data-theme="dark"] html::after {
+:root[data-theme="dark"]::after {
   inset: -25%;
   background:
     radial-gradient(ellipse 42% 34% at 34% 42%, rgba(34,211,238,.16), transparent 60%),
@@ -743,7 +752,7 @@ body.wallpaper::after {
 }
 /* 尊重系统「减少动态效果」偏好 */
 @media (prefers-reduced-motion: reduce) {
-  [data-theme="dark"] html::after { animation: none; }
+  :root[data-theme="dark"]::after { animation: none; }
 }
 
 .empty {
@@ -982,20 +991,21 @@ body.wallpaper::after {
   --shadow: 0 2px 12px rgba(0,0,0,.4);
   --panel-translucent: rgba(26, 33, 43, .78);
 
-  /* 深空极光（深色主题背景）：青 / 紫 / 品红三道极光晕染在深蓝夜空上。
-     星点纹理与漂移光晕另由 html::before / ::after 承担（见「壁纸」段说明）。
-     只用 radial-gradient 与 linear-gradient，不依赖图片，离线/CDN 均可用。 */
+  /* 深空极光（深色主题背景）：收敛为青 / 紫两团大半径柔光，主色不超两种，
+     玻璃滑过才有明暗变化；第三团品红与细碎星点会抢折射焦点，已移除/压低。 */
   --page-bg:
-    radial-gradient(ellipse 62% 52% at 18% 0%, rgba(56, 189, 248, .24), transparent 62%),
-    radial-gradient(ellipse 58% 50% at 92% 8%, rgba(168, 85, 247, .24), transparent 62%),
-    radial-gradient(ellipse 72% 62% at 72% 100%, rgba(236, 72, 153, .18), transparent 62%),
+    radial-gradient(ellipse 62% 52% at 18% 4%, rgba(56, 189, 248, .28), transparent 62%),
+    radial-gradient(ellipse 60% 54% at 86% 92%, rgba(168, 85, 247, .28), transparent 60%),
     linear-gradient(180deg, #0e1428 0%, #070a14 100%);
-  --glass-1: rgba(26, 33, 43, .62);
-  --glass-2: rgba(30, 38, 50, .58);
-  --glass-3: rgba(26, 33, 43, .86);
-  --glass-hover: rgba(46, 58, 76, .78);
-  --glass-brd: rgba(255, 255, 255, .10);
-  --glass-brd-soft: rgba(255, 255, 255, .08);
+  --glass-fill: rgb(255 255 255 / 8%);           /* 深色底叠白 8%，加多会发灰发白 */
+  --glass-fill-hover: rgb(255 255 255 / 12%);
+  --glass-fill-strong: rgb(255 255 255 / 14%);
+  --glass-1: var(--glass-fill);
+  --glass-2: var(--glass-fill);
+  --glass-3: var(--glass-fill-strong);
+  --glass-hover: var(--glass-fill-hover);
+  --glass-brd: rgba(255, 255, 255, .18);
+  --glass-brd-soft: rgba(255, 255, 255, .10);
   --glass-shadow: 0 4px 18px rgba(0, 0, 0, .38);
 }
 
@@ -1338,6 +1348,75 @@ table.grid tbody tr[draggable="true"] { cursor: grab; }
   .to-top:hover { transform: none; }
   .to-top:hover svg { transform: none; }
   .to-top:active { transform: none; }
+}
+
+/* ===== 五步液态玻璃：前台全组件统一接入 =====
+ * 1 模糊 blur(28px)  2 增色 saturate(170%)  3 叠白 10%(深色 8%)
+ * 4 亮边 1px 细淡描边 + inset 内缘高光  5 折射（双轨，见下方）
+ * 注意：Chromium 当前不支持在 backdrop-filter 里引用 SVG url(#lens)，
+ * 若直接写在主声明里会把整条 backdrop-filter 归零（实机验证）。
+ * 因此主声明只写 1~4 步 + 光学近似折射；真实 SVG 位移由 .has-lens-refract
+ * 特性探测后渐进启用，保证任何浏览器都不会丢掉模糊与增色。 */
+.topbar, .sidebar, .announce-bar, .layout-top .top-nav,
+.tb-searches .ws-engines, .login-box, .modal, .card, .mini-card {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  /* 第 3 步叠白 + 纵向衰减：模拟光穿过介质后自上而下变暗，带出厚度 */
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 8%) 0%, rgb(255 255 255 / 2%) 42%, transparent 100%),
+    var(--glass-fill);
+  border: 1px solid var(--glass-brd);
+  /* 第 4 步亮边 + 第 5 步光学近似折射：顶缘锐光、底缘冷灰偏转、左右微弱色散 */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .48),
+    var(--glass-stroke),
+    inset 0 -1px 0 rgba(120, 160, 220, .16),
+    var(--glass-shadow);
+}
+/* 弹窗 / 登录框可读性优先：第 3 步叠白提一档 */
+.login-box, .modal {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 10%) 0%, transparent 42%),
+    var(--glass-3);
+}
+
+/* 壁纸模式（照片背景专属）：照片色块比 CSS 更不可控，叠白按背景深度提档——
+   浅色主题用亮玻璃保深字，深色主题用暗玻璃保白字，仍透出 58% 照片色彩；
+   配合下方径向晕与全部折射层，避免高饱和亮色区把文字吞掉。
+   有 SVG 折射能力时自动升到 scale=18 强档。 */
+body.wallpaper .topbar, body.wallpaper .sidebar, body.wallpaper .announce-bar,
+body.wallpaper .layout-top .top-nav, body.wallpaper .tb-searches .ws-engines,
+body.wallpaper .login-box, body.wallpaper .modal, body.wallpaper .card, body.wallpaper .mini-card {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 12%) 0%, transparent 42%),
+    rgb(255 255 255 / 42%);
+}
+[data-theme="dark"] body.wallpaper .topbar, [data-theme="dark"] body.wallpaper .sidebar,
+[data-theme="dark"] body.wallpaper .announce-bar, [data-theme="dark"] body.wallpaper .layout-top .top-nav,
+[data-theme="dark"] body.wallpaper .tb-searches .ws-engines, [data-theme="dark"] body.wallpaper .login-box,
+[data-theme="dark"] body.wallpaper .modal, [data-theme="dark"] body.wallpaper .card,
+[data-theme="dark"] body.wallpaper .mini-card {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 10%) 0%, transparent 42%),
+    rgb(10 16 30 / 42%);
+}
+
+/* 第 5 步 · 真实 SVG 位移折射：仅在支持 backdrop-filter: url(#lens) 的浏览器启用。
+   标准档 scale=16；壁纸模式自动切 #lens-strong (scale=18) 强化照片弯光。 */
+.has-lens-refract .topbar, .has-lens-refract .sidebar, .has-lens-refract .announce-bar,
+.has-lens-refract .layout-top .top-nav, .has-lens-refract .tb-searches .ws-engines,
+.has-lens-refract .login-box, .has-lens-refract .modal, .has-lens-refract .card,
+.has-lens-refract .mini-card {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens);
+}
+.has-lens-refract body.wallpaper .topbar, .has-lens-refract body.wallpaper .sidebar,
+.has-lens-refract body.wallpaper .announce-bar, .has-lens-refract body.wallpaper .layout-top .top-nav,
+.has-lens-refract body.wallpaper .tb-searches .ws-engines, .has-lens-refract body.wallpaper .login-box,
+.has-lens-refract body.wallpaper .modal, .has-lens-refract body.wallpaper .card,
+.has-lens-refract body.wallpaper .mini-card {
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens-strong);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)), url(#lens-strong);
 }
 
 /* ===== 毛玻璃降级：不支持 backdrop-filter 时回落到不透明面板，保证可读性 ===== */

@@ -4,9 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>共享导航</title>
-  <link rel="stylesheet" href="css/style.css?v=202612312143" />
+  <link rel="stylesheet" href="css/style.css?v=202701011424" />
 </head>
 <body>
+  <!-- 液态玻璃折射滤镜：五步工艺第 5 步。仅作用于 backdrop-filter 的取样，
+       不扭曲元素内的文字。标准档 scale=16；开启壁纸时改用 #lens-strong (scale=18)，
+       让真实照片纹理产生更强的液态弯光。Chrome/Edge 生效，其余浏览器自动降级。 -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="5" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="16" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="lens-strong" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.008 0.012" numOctaves="2" seed="5" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+  <script>
+    /* 第 5 步特性探测：Chromium 目前不支持 backdrop-filter: url(#lens)，
+       硬写会把整条 backdrop-filter 归零。仅支持时加类启用真实 SVG 位移，
+       否则保留前四步 + 光学近似折射，确保模糊与增色始终生效。 */
+    (function () {
+      try {
+        if (CSS.supports('backdrop-filter', 'blur(1px), url(#lens)') ||
+            CSS.supports('-webkit-backdrop-filter', 'blur(1px), url(#lens)')) {
+          document.documentElement.classList.add('has-lens-refract');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <!-- 顶栏（搜索引擎搜索已上移至此处） -->
   <header class="topbar">
     <button class="menu-toggle" id="menuToggle" aria-label="切换导航">☰</button>
@@ -234,11 +262,11 @@
       } catch (e) {}
     })();
   </script>
-  <script src="js/lunar.js?v=202612312143"></script>
-  <script src="js/logos.js?v=202612312143"></script>
+  <script src="js/lunar.js?v=202701011424"></script>
+  <script src="js/logos.js?v=202701011424"></script>
   <!-- 壁纸库数据 + 自动换图算法：前台自动更换背景需要它算出当前周期该显示哪张 -->
-  <script src="js/wallpapers.js?v=202612312143"></script>
-  <script src="js/totop.js?v=202612312143"></script>
-  <script src="js/app.js?v=202612312143"></script>
+  <script src="js/wallpapers.js?v=202701011424"></script>
+  <script src="js/totop.js?v=202701011424"></script>
+  <script src="js/app.js?v=202701011424"></script>
 </body>
 </html>
